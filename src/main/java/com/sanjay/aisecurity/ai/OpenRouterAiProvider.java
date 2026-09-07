@@ -20,8 +20,8 @@ import java.util.UUID;
  *
  * <p>Feature-aware model routing (configured in application.yml):
  * <ul>
- *   <li>ENRICHMENT / REPORT : openai/gpt-oss-120b â†’ qwen/qwen3.6-27b</li>
- *   <li>CHAT / QUICK_SCAN   : openai/gpt-oss-20b  â†’ qwen/qwen3.6-27b</li>
+ *   <li>ENRICHMENT / REPORT : openai/gpt-oss-120b → qwen/qwen3.8-27b</li>
+ *   <li>CHAT / QUICK_SCAN   : openai/gpt-oss-20b  → qwen/qwen3.8-27b</li>
  * </ul>
  *
  * <p>The legacy {@code complete(String)} path uses the same chain as ENRICHMENT.
@@ -64,16 +64,16 @@ public class OpenRouterAiProvider implements AiProvider {
             @Value("${app.ai.openrouter.base-url:https://openrouter.ai/api/v1}") String baseUrl,
             @Value("${app.ai.openrouter.api-key:}") String apiKey,
             @Value("${app.ai.openrouter.model.primary:openai/gpt-oss-120b}") String primaryModel,
-            @Value("${app.ai.openrouter.model.fallback:qwen/qwen3.6-27b}") String fallbackModel,
+            @Value("${app.ai.openrouter.model.fallback:qwen/qwen3.8-27b}") String fallbackModel,
             @Value("${app.ai.openrouter.model.fallback2:openai/gpt-oss-20b}") String fallback2Model,
             @Value("${app.ai.openrouter.model.enrichment-model:openai/gpt-oss-120b}") String enrichmentModel,
-            @Value("${app.ai.openrouter.model.enrichment-fallback-model:qwen/qwen3.6-27b}") String enrichmentFallbackModel,
+            @Value("${app.ai.openrouter.model.enrichment-fallback-model:qwen/qwen3.8-27b}") String enrichmentFallbackModel,
             @Value("${app.ai.openrouter.model.report-model:openai/gpt-oss-120b}") String reportModel,
-            @Value("${app.ai.openrouter.model.report-fallback-model:qwen/qwen3.6-27b}") String reportFallbackModel,
+            @Value("${app.ai.openrouter.model.report-fallback-model:qwen/qwen3.8-27b}") String reportFallbackModel,
             @Value("${app.ai.openrouter.model.assistant-model:openai/gpt-oss-20b}") String assistantModel,
-            @Value("${app.ai.openrouter.model.assistant-fallback-model:qwen/qwen3.6-27b}") String assistantFallbackModel,
+            @Value("${app.ai.openrouter.model.assistant-fallback-model:qwen/qwen3.8-27b}") String assistantFallbackModel,
             @Value("${app.ai.openrouter.model.quick-scan-model:openai/gpt-oss-20b}") String quickScanModel,
-            @Value("${app.ai.openrouter.model.quick-scan-fallback-model:qwen/qwen3.6-27b}") String quickScanFallbackModel,
+            @Value("${app.ai.openrouter.model.quick-scan-fallback-model:qwen/qwen3.8-27b}") String quickScanFallbackModel,
             @Value("${app.ai.openrouter.timeout-seconds:90}") int timeoutSeconds,
             @Value("${app.ai.openrouter.max-tokens:4096}") int maxTokens,
             @Value("${app.ai.openrouter.chat-max-tokens:2500}") int chatMaxTokens,
@@ -214,7 +214,7 @@ public class OpenRouterAiProvider implements AiProvider {
     private String resolveModelName(String configuredModel) {
         if (configuredModel == null) return "google/gemini-2.0-flash-lite-preview-02-05:free";
         if (configuredModel.contains("gpt-oss-120b")) return "google/gemini-2.0-flash-lite-preview-02-05:free";
-        if (configuredModel.contains("qwen3.6-27b")) return "meta-llama/llama-3-8b-instruct:free";
+        if (configuredModel.contains("qwen3.8-27b")) return "meta-llama/llama-3-8b-instruct:free";
         if (configuredModel.contains("gpt-oss-20b")) return "mistralai/mistral-7b-instruct:free";
         return configuredModel;
     }

@@ -163,20 +163,20 @@ app:
       api-key: ${OPENROUTER_API_KEY:}
       model:
         primary: openai/gpt-oss-120b
-        fallback: qwen/qwen3.6-27b
+        fallback: qwen/qwen3.8-27b
         fallback2: openai/gpt-oss-20b
 
         enrichment-model: openai/gpt-oss-120b
-        enrichment-fallback-model: qwen/qwen3.6-27b
+        enrichment-fallback-model: qwen/qwen3.8-27b
 
         report-model: openai/gpt-oss-120b
-        report-fallback-model: qwen/qwen3.6-27b
+        report-fallback-model: qwen/qwen3.8-27b
 
         assistant-model: openai/gpt-oss-20b
-        assistant-fallback-model: qwen/qwen3.6-27b
+        assistant-fallback-model: qwen/qwen3.8-27b
 
         quick-scan-model: openai/gpt-oss-20b
-        quick-scan-fallback-model: qwen/qwen3.6-27b
+        quick-scan-fallback-model: qwen/qwen3.8-27b
       base-url: https://openrouter.ai/api/v1
       timeout-seconds: 90
       max-tokens: 4096
@@ -188,21 +188,21 @@ app:
       model:
         # Legacy 3-tier fallback chain (used by the default complete(prompt) path)
         primary: openai/gpt-oss-120b
-        fallback: qwen/qwen3.6-27b
+        fallback: qwen/qwen3.8-27b
         fallback2: openai/gpt-oss-20b
 
         # Feature-aware routing models (used by complete(prompt, AiFeature) path)
         enrichment-model: openai/gpt-oss-120b
-        enrichment-fallback-model: qwen/qwen3.6-27b
+        enrichment-fallback-model: qwen/qwen3.8-27b
 
         report-model: openai/gpt-oss-120b
-        report-fallback-model: qwen/qwen3.6-27b
+        report-fallback-model: qwen/qwen3.8-27b
 
         assistant-model: openai/gpt-oss-20b
-        assistant-fallback-model: qwen/qwen3.6-27b
+        assistant-fallback-model: qwen/qwen3.8-27b
 
         quick-scan-model: openai/gpt-oss-20b
-        quick-scan-fallback-model: qwen/qwen3.6-27b
+        quick-scan-fallback-model: qwen/qwen3.8-27b
       base-url: https://api.groq.com/openai/v1
       timeout-seconds: 90
       max-tokens: 4096

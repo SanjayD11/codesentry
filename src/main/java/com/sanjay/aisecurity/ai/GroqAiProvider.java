@@ -20,8 +20,8 @@ import java.util.UUID;
  *
  * <p>Feature-aware model routing (configured in application.yml):
  * <ul>
- *   <li>ENRICHMENT / REPORT : openai/gpt-oss-120b → qwen/qwen3.6-27b</li>
- *   <li>CHAT / QUICK_SCAN   : openai/gpt-oss-20b  → qwen/qwen3.6-27b</li>
+ *   <li>ENRICHMENT / REPORT : openai/gpt-oss-120b → qwen/qwen3.8-27b</li>
+ *   <li>CHAT / QUICK_SCAN   : openai/gpt-oss-20b  → qwen/qwen3.8-27b</li>
  * </ul>
  *
  * <p>The legacy {@code complete(String)} path uses the same chain as ENRICHMENT.
@@ -64,16 +64,16 @@ public class GroqAiProvider implements AiProvider {
             @Value("${app.ai.groq.base-url:https://api.groq.com/openai/v1}") String baseUrl,
             @Value("${app.ai.groq.api-key:}") String apiKey,
             @Value("${app.ai.groq.model.primary:openai/gpt-oss-120b}") String primaryModel,
-            @Value("${app.ai.groq.model.fallback:qwen/qwen3.6-27b}") String fallbackModel,
+            @Value("${app.ai.groq.model.fallback:qwen/qwen3.8-27b}") String fallbackModel,
             @Value("${app.ai.groq.model.fallback2:openai/gpt-oss-20b}") String fallback2Model,
             @Value("${app.ai.groq.model.enrichment-model:openai/gpt-oss-120b}") String enrichmentModel,
-            @Value("${app.ai.groq.model.enrichment-fallback-model:qwen/qwen3.6-27b}") String enrichmentFallbackModel,
+            @Value("${app.ai.groq.model.enrichment-fallback-model:qwen/qwen3.8-27b}") String enrichmentFallbackModel,
             @Value("${app.ai.groq.model.report-model:openai/gpt-oss-120b}") String reportModel,
-            @Value("${app.ai.groq.model.report-fallback-model:qwen/qwen3.6-27b}") String reportFallbackModel,
-            @Value("${app.ai.groq.model.assistant-model:qwen/qwen3.6-27b}") String assistantModel,
-            @Value("${app.ai.groq.model.assistant-fallback-model:openai/gpt-oss-20b}") String assistantFallbackModel,
-            @Value("${app.ai.groq.model.quick-scan-model:qwen/qwen3.6-27b}") String quickScanModel,
-            @Value("${app.ai.groq.model.quick-scan-fallback-model:openai/gpt-oss-20b}") String quickScanFallbackModel,
+            @Value("${app.ai.groq.model.report-fallback-model:qwen/qwen3.8-27b}") String reportFallbackModel,
+            @Value("${app.ai.groq.model.assistant-model:openai/gpt-oss-20b}") String assistantModel,
+            @Value("${app.ai.groq.model.assistant-fallback-model:qwen/qwen3.8-27b}") String assistantFallbackModel,
+            @Value("${app.ai.groq.model.quick-scan-model:openai/gpt-oss-20b}") String quickScanModel,
+            @Value("${app.ai.groq.model.quick-scan-fallback-model:qwen/qwen3.8-27b}") String quickScanFallbackModel,
             @Value("${app.ai.groq.timeout-seconds:90}") int timeoutSeconds,
             @Value("${app.ai.groq.max-tokens:4096}") int maxTokens,
             @Value("${app.ai.groq.chat-max-tokens:1500}") int chatMaxTokens,
@@ -217,7 +217,7 @@ public class GroqAiProvider implements AiProvider {
      * Groq natively serves the following IDs used by this application:
      *   openai/gpt-oss-120b  — large, high-quality (Enrichment, Reports)
      *   openai/gpt-oss-20b   — fast, efficient (Chat, Quick Scan)
-     *   qwen/qwen3.6-27b     — mid-size fallback
+     *   qwen/qwen3.8-27b     — mid-size fallback
      *
      * DO NOT add alias translations here. If a model ID is deprecated,
      * update application.yml instead of adding translation logic.
