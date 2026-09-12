@@ -28,5 +28,6 @@ EXPOSE 8080
 # Create upload directories (temp for multipart + permanent storage)
 RUN mkdir -p /tmp/uploads /app/uploads
 
-# Run the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Run the application with container memory limits and IPv4 preference
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Djava.net.preferIPv4Stack=true", "-jar", "app.jar"]
+

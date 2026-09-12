@@ -19,13 +19,16 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       minimum-idle: 1
-      maximum-pool-size: 10
+      maximum-pool-size: 5
       idle-timeout: 120000
       connection-timeout: 20000
       initialization-fail-timeout: 20000
       max-lifetime: 600000
-      connection-test-query: SELECT 1
       pool-name: AiSecurityProdPool
+      data-source-properties:
+        connectTimeout: 15000
+        socketTimeout: 30000
+
 
   # ----------------------------------------------------------------------------
   # JPA / HIBERNATE — strict production settings
