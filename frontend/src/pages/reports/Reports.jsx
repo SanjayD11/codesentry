@@ -190,6 +190,7 @@ export default function Reports() {
   const [loading,  setLoading]  = useState(true)
   const [search,   setSearch]   = useState('')
   const [deleting, setDeleting] = useState(null)
+  const [downloadingId, setDownloadingId] = useState(null)
   const [compare,  setCompare]  = useState(false)
   const [confirmState, setConfirmState] = useState(null) // { id }
   const [favs,     setFavs]     = useState(() => {
@@ -222,6 +223,7 @@ export default function Reports() {
   }
 
   const handleDownload = async (report) => {
+    setDownloadingId(report.id)
     try {
       const res = await downloadReport(report.id)
       const url = window.URL.createObjectURL(new Blob([res.data], { type:'application/pdf' }))
@@ -232,8 +234,20 @@ export default function Reports() {
       document.body.removeChild(a)
       window.URL.revokeObjectURL(url)
       addToast('Report downloaded!', 'success')
-    } catch {
-      addToast('Failed to download report', 'error')
+    } catch (err) {
+      let errorMsg = 'Failed to download report'
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json.message) errorMsg = json.message
+        } catch {}
+      } else if (err.response?.data?.message) {
+        errorMsg = err.response.data.message
+      }
+      addToast(errorMsg, 'error')
+    } finally {
+      setDownloadingId(null)
     }
   }
 
@@ -507,9 +521,13 @@ export default function Reports() {
                       <span className="material-symbols-outlined" style={{ fontSize:15 }}>visibility</span>
                       <span>View</span>
                     </button>
-                    <button onClick={() => handleDownload(r)} title="Download PDF" className="rp-act">
-                      <span className="material-symbols-outlined" style={{ fontSize:15 }}>download</span>
-                      <span>PDF</span>
+                    <button onClick={() => handleDownload(r)} disabled={downloadingId === r.id} title="Download PDF" className="rp-act">
+                      {downloadingId === r.id ? <LoadingSpinner size="sm" /> : (
+                        <>
+                          <span className="material-symbols-outlined" style={{ fontSize:15 }}>download</span>
+                          <span>PDF</span>
+                        </>
+                      )}
                     </button>
                     <button onClick={() => handleAiExplain(r)} title="AI Explain" className="rp-act ai">
                       <span className="material-symbols-outlined" style={{ fontSize:15 }}>psychology</span>

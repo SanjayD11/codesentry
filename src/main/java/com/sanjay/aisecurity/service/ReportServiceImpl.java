@@ -34,7 +34,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.awt.Color;
+import java.io.File;
 import java.io.FileOutputStream;
+import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -83,11 +85,16 @@ public class ReportServiceImpl implements ReportService {
             Optional<Report> existingReportOpt = reportRepository.findFirstByScanHistoryId(scanId);
             if (existingReportOpt.isPresent()) {
                 Report existingReport = existingReportOpt.get();
-                if (java.nio.file.Files.exists(Paths.get(existingReport.getReportPath()))) {
+                Path existingPath = resolveReportPath(existingReport.getReportPath());
+                if (existingPath != null && Files.exists(existingPath) && Files.isReadable(existingPath)) {
                     log.info("Report already exists for scan {}. Returning existing report.", scanId);
                     return toResponse(existingReport, project);
                 } else {
                     log.warn("Report record exists but file is missing for scan {}. Regenerating...", scanId);
+                    Path regeneratedPath = regeneratePdfForReport(existingReport, email);
+                    if (regeneratedPath != null) {
+                        return toResponse(existingReport, project);
+                    }
                     reportRepository.delete(existingReport);
                 }
             }
@@ -132,20 +139,101 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Resource downloadReport(Long reportId) {
         String email = SecurityUtils.requireCurrentUserEmail();
         Report report = resolveOwnedReport(reportId, email);
 
+        Path path = resolveReportPath(report.getReportPath());
+
+        // Check if file exists on disk and is readable; if not, dynamically regenerate it
+        if (path == null || !Files.exists(path) || !Files.isReadable(path)) {
+            log.warn("Report file missing on disk for report ID {} (path: {}). Auto-regenerating PDF...",
+                    reportId, report.getReportPath());
+            path = regeneratePdfForReport(report, email);
+        }
+
+        if (path == null || !Files.exists(path) || !Files.isReadable(path)) {
+            log.error("Report file could not be found or regenerated for report ID {}", reportId);
+            throw new ResourceNotFoundException("Report file could not be found or generated on disk.");
+        }
+
         try {
-            Path path = Paths.get(report.getReportPath()).normalize();
             Resource resource = new UrlResource(path.toUri());
             if (!resource.exists() || !resource.isReadable()) {
-                throw new ResourceNotFoundException("Report file not found on disk.");
+                throw new ResourceNotFoundException("Report file is not readable on disk.");
             }
             return resource;
+        } catch (MalformedURLException e) {
+            log.error("Invalid file URI for report ID {}: {}", reportId, e.getMessage(), e);
+            throw new ResourceNotFoundException("Report file path is invalid.");
+        }
+    }
+
+    private Path resolveReportPath(String pathStr) {
+        if (pathStr == null || pathStr.isBlank()) {
+            return null;
+        }
+        try {
+            String sanitized = pathStr.replace('\\', File.separatorChar).replace('/', File.separatorChar);
+            return Paths.get(sanitized).normalize();
         } catch (Exception e) {
-            throw new RuntimeException("Could not read report file.", e);
+            log.warn("Failed to parse report path: {}", pathStr);
+            return null;
+        }
+    }
+
+    private Path regeneratePdfForReport(Report report, String email) {
+        Long scanId = report.getScanHistoryId();
+        if (scanId == null) {
+            log.warn("Cannot regenerate report ID {}: scanHistoryId is null", report.getId());
+            return null;
+        }
+
+        ScanHistory scan = scanHistoryRepository.findById(scanId).orElse(null);
+        if (scan == null) {
+            log.warn("Cannot regenerate report ID {}: ScanHistory {} not found in database", report.getId(), scanId);
+            return null;
+        }
+
+        Project project = scan.getProject();
+        if (project == null) {
+            project = report.getProject();
+        }
+        if (project == null) {
+            log.warn("Cannot regenerate report ID {}: Project not found", report.getId());
+            return null;
+        }
+
+        try {
+            List<Vulnerability> vulnerabilities = vulnerabilityRepository.findByScanHistoryId(scanId);
+
+            Long userId = (project.getUser() != null) ? project.getUser().getId() : 1L;
+            Path reportDir = Paths.get(baseDir,
+                    String.valueOf(userId),
+                    String.valueOf(project.getId()));
+            Files.createDirectories(reportDir);
+
+            String fileName = report.getReportName();
+            if (fileName == null || !fileName.endsWith(".pdf")) {
+                fileName = "security-report-scan-" + scanId + "-" + System.currentTimeMillis() + ".pdf";
+            }
+            Path reportPath = reportDir.resolve(fileName);
+
+            String creator = report.getGeneratedBy() != null ? report.getGeneratedBy() : email;
+            buildPdf(reportPath, scan, project, vulnerabilities, creator);
+
+            long fileSize = Files.size(reportPath);
+            report.setReportPath(reportPath.toString());
+            report.setReportSize(fileSize);
+            report.setReportName(fileName);
+            reportRepository.save(report);
+
+            log.info("Successfully auto-regenerated PDF report ID {} at {}", report.getId(), reportPath);
+            return reportPath;
+        } catch (Exception e) {
+            log.error("Failed to auto-regenerate PDF report ID {}: {}", report.getId(), e.getMessage(), e);
+            return null;
         }
     }
 
@@ -176,7 +264,10 @@ public class ReportServiceImpl implements ReportService {
         Report report = resolveOwnedReport(reportId, email);
 
         try {
-            Files.deleteIfExists(Paths.get(report.getReportPath()));
+            Path deletePath = resolveReportPath(report.getReportPath());
+            if (deletePath != null) {
+                Files.deleteIfExists(deletePath);
+            }
         } catch (Exception e) {
             log.warn("Could not delete report file: {}", report.getReportPath());
         }
@@ -190,6 +281,10 @@ public class ReportServiceImpl implements ReportService {
 
     private void buildPdf(Path outputPath, ScanHistory scan, Project project,
                           List<Vulnerability> vulns, String generatedBy) throws Exception {
+
+        if (outputPath.getParent() != null && !Files.exists(outputPath.getParent())) {
+            Files.createDirectories(outputPath.getParent());
+        }
 
         Document doc = new Document(PageSize.A4, 40, 40, 60, 40);
         PdfWriter.getInstance(doc, new FileOutputStream(outputPath.toFile()));

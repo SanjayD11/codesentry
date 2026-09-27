@@ -71,8 +71,18 @@ export default function ReportDetail() {
       a.click()
       document.body.removeChild(a)
       window.URL.revokeObjectURL(url)
-    } catch {
-      addToast('Failed to generate and download PDF report.', 'error')
+    } catch (err) {
+      let errorMsg = 'Failed to generate and download PDF report.'
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json.message) errorMsg = json.message
+        } catch {}
+      } else if (err.response?.data?.message) {
+        errorMsg = err.response.data.message
+      }
+      addToast(errorMsg, 'error')
     } finally {
       setDownloading(false)
     }

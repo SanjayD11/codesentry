@@ -164,8 +164,18 @@ export default function ScanHistory() {
       document.body.appendChild(a); a.click()
       document.body.removeChild(a)
       window.URL.revokeObjectURL(url)
-    } catch { 
-      addToast('Failed to download PDF', 'error') 
+    } catch (err) { 
+      let errorMsg = 'Failed to download PDF'
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json.message) errorMsg = json.message
+        } catch {}
+      } else if (err.response?.data?.message) {
+        errorMsg = err.response.data.message
+      }
+      addToast(errorMsg, 'error') 
     }
     finally { setGenPdf(null) }
   }

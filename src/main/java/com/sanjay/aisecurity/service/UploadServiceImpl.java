@@ -291,13 +291,16 @@ public class UploadServiceImpl implements UploadService {
         UploadedFile file = resolveOwnedFile(fileId, email, false);
         
         try {
-            Path filePath = Paths.get(file.getStoragePath()).normalize();
+            String sanitized = file.getStoragePath().replace('\\', java.io.File.separatorChar).replace('/', java.io.File.separatorChar);
+            Path filePath = Paths.get(sanitized).normalize();
             Resource resource = new UrlResource(filePath.toUri());
             if (resource.exists() && resource.isReadable()) {
                 return resource;
             } else {
                 throw new ResourceNotFoundException("File not found or unreadable on disk.");
             }
+        } catch (ResourceNotFoundException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Could not read file: {}", file.getStoragePath(), e);
             throw new RuntimeException("Could not read file", e);
