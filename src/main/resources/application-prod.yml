@@ -9,10 +9,10 @@
 spring:
 
   # ----------------------------------------------------------------------------
-  # PRODUCTION MYSQL DATASOURCE (Aiven or any SSL-enabled MySQL)
+  # PRODUCTION MYSQL / TiDB CLOUD DATASOURCE (TLS VERIFY_IDENTITY)
   # ----------------------------------------------------------------------------
   # All three variables MUST be set in the deployment environment.
-  # DB_URL format: jdbc:mysql://<host>:<port>/<dbname>?sslMode=REQUIRED&serverTimezone=UTC&...
+  # DB_URL format: jdbc:mysql://<host>:4000/<dbname>?sslMode=VERIFY_IDENTITY&serverTimezone=UTC&characterEncoding=UTF-8&useUnicode=true
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -20,14 +20,16 @@ spring:
     hikari:
       minimum-idle: 1
       maximum-pool-size: 5
-      idle-timeout: 120000
-      connection-timeout: 20000
-      initialization-fail-timeout: 20000
+      idle-timeout: 180000
+      connection-timeout: 30000
+      initialization-fail-timeout: 30000
       max-lifetime: 600000
+      keepalive-time: 60000
+      connection-test-query: SELECT 1
       pool-name: AiSecurityProdPool
       data-source-properties:
         connectTimeout: 15000
-        socketTimeout: 30000
+        socketTimeout: 60000
 
 
   # ----------------------------------------------------------------------------
@@ -35,7 +37,7 @@ spring:
   # ----------------------------------------------------------------------------
   jpa:
     hibernate:
-      ddl-auto: update             # adds new columns; never drops existing data
+      ddl-auto: validate           # strictly validates schema without DDL alterations
     show-sql: false
     properties:
       hibernate:

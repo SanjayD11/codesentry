@@ -41,22 +41,25 @@ public class SchemaAligner {
 
             log.info("Found columns in DB: {}", actualColumns);
 
-            // Find columns that are in DB but not in Entity
-            List<String> extraColumns = actualColumns.stream()
-                    .filter(col -> !expectedColumns.contains(col))
+            // Find columns that are in DB but not in Entity and are still NOT NULL
+            List<Map<String, Object>> nonNullableExtraColumns = columns.stream()
+                    .filter(c -> {
+                        String field = String.valueOf(c.get("Field")).toLowerCase();
+                        boolean isExtra = !expectedColumns.contains(field);
+                        boolean isNullable = "YES".equalsIgnoreCase(String.valueOf(c.get("Null")));
+                        return isExtra && !isNullable;
+                    })
                     .collect(Collectors.toList());
 
-            if (!extraColumns.isEmpty()) {
-                log.warn("Found extra columns in uploaded_files: {}. Making them nullable to prevent INSERT crashes.", extraColumns);
-                for (String col : extraColumns) {
+            if (!nonNullableExtraColumns.isEmpty()) {
+                List<String> colNames = nonNullableExtraColumns.stream()
+                        .map(c -> String.valueOf(c.get("Field")))
+                        .collect(Collectors.toList());
+                log.warn("Found non-nullable extra columns in uploaded_files: {}. Making them nullable to prevent INSERT crashes.", colNames);
+                for (Map<String, Object> colMap : nonNullableExtraColumns) {
+                    String col = String.valueOf(colMap.get("Field"));
                     try {
-                        // Find the original type
-                        String type = columns.stream()
-                                .filter(c -> ((String) c.get("Field")).equalsIgnoreCase(col))
-                                .map(c -> (String) c.get("Type"))
-                                .findFirst().orElse("VARCHAR(255)");
-                                
-                        // Make it nullable
+                        String type = colMap.get("Type") != null ? String.valueOf(colMap.get("Type")) : "VARCHAR(255)";
                         String sql = "ALTER TABLE uploaded_files MODIFY COLUMN " + col + " " + type + " NULL";
                         log.info("Executing: {}", sql);
                         jdbcTemplate.execute(sql);
@@ -65,7 +68,7 @@ public class SchemaAligner {
                     }
                 }
             } else {
-                log.info("No stray columns found. Schema is perfectly aligned.");
+                log.info("No non-nullable stray columns found in uploaded_files. Schema is aligned.");
             }
         } catch (Exception e) {
             log.error("Could not align schema automatically", e);

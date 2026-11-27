@@ -2,35 +2,26 @@
 # AI Security Analysis Platform - Development Profile Configuration
 # ==============================================================================
 # Activated when: spring.profiles.active=dev
-# Points to the Aiven MySQL cloud database (same instance for dev + prod).
-#
-# Required environment variables (set in IDE run config or .env file):
-#   DB_USERNAME  — Aiven username (default: avnadmin)
-#   DB_PASSWORD  — Aiven password
-#
-# The truststore (aiven-truststore.jks) is bundled in src/main/resources and
-# resolved from the classpath at runtime.
+# Uses DB_URL / DB_USERNAME / DB_PASSWORD if provided (e.g., TiDB Cloud),
+# otherwise falls back to local MySQL.
 # ==============================================================================
 
 spring:
 
   # ----------------------------------------------------------------------------
-  # AIVEN MYSQL DATASOURCE — SSL required
+  # DEVELOPMENT DATASOURCE — env overrideable (TiDB Cloud or local MySQL)
   # ----------------------------------------------------------------------------
   datasource:
-    # Full JDBC URL with all SSL and charset parameters inline.
-    # DB_URL env var overrides the entire URL when set (e.g. in CI/CD).
-    # url: ${DB_URL:jdbc:mysql://mysql-39e8dc98-ai-security-analysis-platform-a9ad.l.aivencloud.com:14746/defaultdb?sslMode=REQUIRED&serverTimezone=UTC&characterEncoding=UTF-8&useUnicode=true&allowReconnect=true&connectTimeout=30000&socketTimeout=60000&trustCertificateKeyStoreUrl=classpath:aiven-truststore.jks&trustCertificateKeyStorePassword=aivenssl123}
-    url: jdbc:mysql://localhost:3306/defaultdb?serverTimezone=UTC
-    username: root
-    password: 1234
+    url: ${DB_URL:jdbc:mysql://localhost:3306/defaultdb?serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
     hikari:
-      # Aiven free-tier caps connections — keep pool small for dev
       minimum-idle: 2
       maximum-pool-size: 5
-      idle-timeout: 120000       # 2 min — Aiven drops idle connections faster than default
+      idle-timeout: 180000
       connection-timeout: 30000
-      max-lifetime: 600000       # 10 min — shorter than Aiven's server-side timeout
+      max-lifetime: 600000
+      keepalive-time: 60000
       connection-test-query: SELECT 1
       pool-name: AiSecurityDevPool
 
